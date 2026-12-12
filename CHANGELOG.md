@@ -3,10 +3,20 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.83 (alleen CYD)
+
+- **Aanraakfuncties instelbaar**, op de webpagina (Klok > Weergave, onder "Aanraken") en in Home Assistant. Er zijn vier gebaren: **tik links**, **tik rechts**, **dubbele tik** en **vasthouden** (0,8 s). Per gebaar kies je een actie: Niets, Knop A, Knop B, Home Assistant-scherm of Timer stoppen. Zo kun je bijvoorbeeld knop A en B omwisselen.
+- Standaard: tik links = knop A, tik rechts = knop B, **dubbele tik = timer stoppen**, vasthouden = Home Assistant-scherm. Stopt een dubbele tik de timer, dan staat er even "STOP", net als vroeger bij vasthouden. Loopt er geen timer, dan doet "Timer stoppen" niets.
+- De instellingen gelden overal buiten de menu's, dus ook tijdens de timer. In het instellingenmenu en het modusmenu blijft links knop A en rechts knop B (anders kun je daar niets meer instellen); links 3 seconden vasthouden opent daar het Home Assistant-scherm. Bij "TIJD" (tijd is om) zet elke aanraking het alarm uit.
+- Heeft de dubbele tik een actie, dan telt een enkele tik pas als er binnen 0,35 seconde geen tweede komt. Zet je de dubbele tik op "Niets", dan reageert een tik weer meteen bij het loslaten.
+- Home Assistant (MQTT): vier nieuwe keuzelijsten onder Configuratie, bijvoorbeeld `select.pong_cyd_aanraken_tik_links`, `..._aanraken_tik_rechts`, `..._aanraken_dubbele_tik` en `..._aanraken_vasthouden`.
+- Bestaande instellingen blijven bewaard; zonder keuze gelden de standaarden. Niet in de back-up van de instellingen.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.82 (alleen CYD)
 
 - **Fix: tijdens de timer opende lang aanraken het Home Assistant-scherm niet, maar stopte het de timer.** In de timer telde het scherm 1,5 seconde vasthouden als "stoppen" (dat komt van de knoppen van de Wemos), dus de lange aanraking voor Home Assistant kwam nooit aan. Nu werkt de touch tijdens het aftellen net als in de andere modi: lang aanraken (0,8 s) opent het Home Assistant-scherm en de timer loopt gewoon door. Na het sluiten staat de timer er weer.
-- Vasthouden = stoppen is er op de CYD dus niet meer. Een lopende timer stop je via de webpagina of Home Assistant (MQTT). Op de Wemos blijft vasthouden = stoppen.
+- Vasthouden = stoppen is er op de CYD dus niet meer. Een lopende timer stop je via de webpagina of Home Assistant (MQTT), en vanaf v15.83 met een dubbele tik. Op de Wemos blijft vasthouden = stoppen.
 - Een korte tik tijdens het aftellen doet nog steeds niets. Bij "TIJD" (tijd is om) zet elke aanraking het alarm meteen uit, zoals voorheen.
 - De BOOT-knop (helderheid) doet tijdens de timer nog steeds niets.
 - **Niet getest op echte hardware.**

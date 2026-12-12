@@ -66,12 +66,12 @@ static void timer_text(const char *t, byte y) {
 }
 
 // Neemt het scherm over tot de wekker gestopt of afgelopen is.
-// Tijdens het aftellen: knop vasthouden = stoppen (Wemos). Op de CYD opent lang aanraken het Home
-// Assistant-scherm, net als in de andere modi, en stopt de timer dus niet; stoppen kan via de webpagina of
-// MQTT/Home Assistant.
+// Tijdens het aftellen: knop vasthouden = stoppen (Wemos). Op de CYD doen de gebaren wat is ingesteld
+// (standaard: dubbele tik = stoppen, vasthouden = Home Assistant-scherm), net als in de andere modi.
 void timer_run() {
 #if BOARD_CYD
   bool alarmDirect = false;           // "tijd is om": touch meteen doorgeven, elke aanraking zet hem uit
+  touchStopShow = false;
 #endif
   unsigned long alarmShown = 0;
   int drawnClock = -1;                // tijd in de bovenste regel
@@ -105,7 +105,7 @@ void timer_run() {
 
     if (buttons_now()) {
       if (alarmOn) { alarmOn = false; wait_buttons_released(); break; }
-#if !BOARD_CYD                        // CYD: een korte tik doet niets, lang aanraken = Home Assistant
+#if !BOARD_CYD                        // CYD: de gebaren (touch_update()); stoppen = touchStopReq
       unsigned long held = millis();
       while (buttons_now() && millis() - held < TIMER_HOLD_MS) { get_time(); delay(10); }
       if (buttons_now()) {            // vastgehouden: stoppen
@@ -156,6 +156,12 @@ void timer_run() {
   }
 #if BOARD_CYD
   if (alarmDirect) touchDirect--;
+  if (touchStopShow) {                // gestopt met het gebaar "Timer stoppen"
+    touchStopShow = false;
+    cls();
+    timer_text("STOP", 4);
+    delay_service(800);
+  }
 #endif
   cls();
   restore_pwm();

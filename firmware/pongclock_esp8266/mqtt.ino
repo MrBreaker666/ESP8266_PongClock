@@ -196,6 +196,23 @@ static void mqtt_discovery() {
 
   snprintf(x, sizeof(x), "\"command_topic\":\"%s/date/set\"", mqttId);
   mqtt_announce("button", "datum", "Toon datum", x);
+
+#if BOARD_CYD
+  // aanraken: per gebaar een actie (topics touch0..touch3)
+  static const char *const tObj[TOUCH_GESTURES] = { "aanraken_tik_links", "aanraken_tik_rechts", "aanraken_dubbele_tik", "aanraken_vasthouden" };
+  static const char *const tIcon[TOUCH_GESTURES] = { "gesture-tap", "gesture-tap", "gesture-double-tap", "gesture-tap-hold" };
+  for (byte g = 0; g < TOUCH_GESTURES; g++) {
+    char nm[32];
+    snprintf(nm, sizeof(nm), "Aanraken %s", TOUCH_GESTURE_NAMES[g]);
+    nm[9] = tolower(nm[9]);                      // "Aanraken tik links"
+    n = snprintf(x, sizeof(x), "\"command_topic\":\"%s/touch%d/set\",\"state_topic\":\"%s/touch%d\","
+                 "\"icon\":\"mdi:%s\",\"entity_category\":\"config\",\"options\":[", mqttId, g, mqttId, g, tIcon[g]);
+    for (int i = 0; i < TACT_COUNT && n < (int)sizeof(x); i++)
+      n += snprintf(x + n, sizeof(x) - n, "%s\"%s\"", i ? "," : "", TOUCH_ACT_NAMES[i]);
+    if (n < (int)sizeof(x)) snprintf(x + n, sizeof(x) - n, "]");
+    mqtt_announce_ram("select", tObj[g], nm, x);
+  }
+#endif
 }
 
 // tijdstip voor Home Assistant (UTC); "None" = onbekend
@@ -324,6 +341,17 @@ static void mqtt_publish_states(bool force) {
     else if (i == 28) mqtt_publish("weer_bron", WX_SOURCE_NAMES[now[28] ? 1 : 0]);
     else mqtt_publish(i == 2 ? "random" : "sleep", now[i] ? "ON" : "OFF");
   }
+#if BOARD_CYD
+  static int touchSent[TOUCH_GESTURES] = { -1, -1, -1, -1 };
+  for (byte g = 0; g < TOUCH_GESTURES; g++) {
+    int a = touch_act(g);
+    if (!force && a == touchSent[g]) continue;
+    touchSent[g] = a;
+    char t[8];
+    snprintf(t, sizeof(t), "touch%d", g);
+    mqtt_publish(t, TOUCH_ACT_NAMES[a]);
+  }
+#endif
 }
 
 static unsigned long mqttConnectedAt = 0;
@@ -456,6 +484,12 @@ static void mqtt_message(char *topic, byte *payload, unsigned int len) {
     for (int i = 0; i < 2; i++)
       if (!strcmp(v, WX_SOURCE_NAMES[i])) apply_wx_source(i);
   }
+#if BOARD_CYD
+  else if (!strncmp(what, "touch", 5) && what[5] >= '0' && what[5] < '0' + TOUCH_GESTURES && !strcmp(what + 6, "/set")) {
+    for (int i = 0; i < TACT_COUNT; i++)
+      if (!strcmp(v, TOUCH_ACT_NAMES[i])) apply_touch_act(what[5] - '0', i);
+  }
+#endif
   else if (!strcmp(what, "ntp_sync/set")) ntp_sync_request();
   else if (!strcmp(what, "restart/set")) {
     // vlak na het verbinden niet: een bewaard (retained) bericht zou de klok steeds opnieuw laten herstarten
@@ -522,6 +556,9 @@ static void mqtt_connect() {
                                         "sleep_kind/set", "mqtt_style/set", "mqtt_speed/set", "mqtt_aan1/set", "mqtt_aan2/set", "mqtt_aan3/set", "mqtt_aan4/set", "mqtt_interval/set", "mqtt_random/set", "nieuwjaar/set", "nieuwjaar_test/set", "weer_bron/set",
                                         "waarde1/set", "waarde2/set", "waarde3/set", "waarde4/set" };
     for (unsigned i = 0; i < sizeof(subs) / sizeof(subs[0]); i++) mqtt.subscribe(mqtt_topic(subs[i]));
+#if BOARD_CYD
+    for (int g = 0; g < TOUCH_GESTURES; g++) { char t[12]; snprintf(t, sizeof(t), "touch%d/set", g); mqtt.subscribe(mqtt_topic(t)); }
+#endif
     mqtt.subscribe("homeassistant/status");
     memset(kvSub, 0, sizeof(kvSub));
     mqtt_value_subscribe();

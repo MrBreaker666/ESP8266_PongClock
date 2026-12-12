@@ -139,7 +139,8 @@ struct CydBlock {
   uint32_t magic;
   char     title[TITLE_MAX + 4];   // leeg = geen tekst
   uint8_t  ledColor;               // LED-kleur (0 = amber), nieuw in v15.66
-  uint8_t  _r[3];
+  uint8_t  touchAct[2];            // v15.83: actie per gebaar, 4 bits elk (gebaar 0 en 1, 2 en 3)
+  uint8_t  touchSet;               // bit 0: touchAct is ingesteld (anders TOUCH_ACT_DEFAULT); was 0
   uint32_t checksum;
 };
 struct CydBlockV1 { uint32_t magic; char title[TITLE_MAX + 4]; uint32_t checksum; };   // v15.63-v15.65

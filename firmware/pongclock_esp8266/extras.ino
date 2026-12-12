@@ -80,6 +80,25 @@ void apply_led_color(byte c) {
   cyd_set_color(c);
 }
 
+// actie bij een gebaar op het scherm (TACT_*); zolang niets is ingesteld de standaard
+byte touch_act(byte g) {
+  if (g >= TOUCH_GESTURES) return TACT_NONE;
+  if (!(cy.touchSet & 1)) return TOUCH_ACT_DEFAULT[g];
+  byte a = (cy.touchAct[g / 2] >> ((g & 1) * 4)) & 0x0F;
+  return a < TACT_COUNT ? a : TOUCH_ACT_DEFAULT[g];
+}
+
+void apply_touch_act(byte g, byte a) {
+  if (g >= TOUCH_GESTURES || a >= TACT_COUNT || a == touch_act(g)) return;
+  byte all[TOUCH_GESTURES];
+  for (byte i = 0; i < TOUCH_GESTURES; i++) all[i] = touch_act(i);
+  all[g] = a;
+  cy.touchAct[0] = all[0] | (all[1] << 4);
+  cy.touchAct[1] = all[2] | (all[3] << 4);
+  cy.touchSet |= 1;
+  settings_save();
+}
+
 // tekst boven de klok: alleen gewone tekens (het lettertype van het scherm), spaties aan de randen weg
 void apply_title(const char *in) {
   char t[TITLE_MAX + 1];

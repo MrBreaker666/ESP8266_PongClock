@@ -42,7 +42,17 @@ static const char *const FRAME_NAMES[FRAME_COUNT] = {
 static const char *const LED_COLOR_NAMES[LED_COLOR_COUNT] = {
   "Amber", "Rood", "Groen (Sure-paneel)", "Warm wit", "IJsblauw", "Cyaan", "Paars", "Roze", "Goud", "Regenboog" };
 #if BOARD_CYD
-#define LIJST_JS ",'lijst','titel','ledkleur'"      // de keuzevelden in de webinterface (live opslaan)
+#define LIJST_JS ",'lijst','titel','ledkleur','tik0','tik1','tik2','tik3'"   // de keuzevelden in de webinterface (live opslaan)
+// Aanraken (v15.83): per gebaar een actie, in te stellen op de webpagina en in Home Assistant.
+// Gebaren: 0 = tik links, 1 = tik rechts, 2 = dubbele tik, 3 = vasthouden (TOUCH_LONG_MS). In een menu
+// werkt de touch zoals altijd (links = A, rechts = B).
+enum { TACT_NONE, TACT_A, TACT_B, TACT_HA, TACT_TIMER_STOP, TACT_COUNT };
+static const char *const TOUCH_ACT_NAMES[TACT_COUNT] = {
+  "Niets", "Knop A", "Knop B", "Home Assistant-scherm", "Timer stoppen" };
+#define TOUCH_GESTURES 4
+static const char *const TOUCH_GESTURE_NAMES[TOUCH_GESTURES] = {
+  "Tik links", "Tik rechts", "Dubbele tik", "Vasthouden" };
+static const uint8_t TOUCH_ACT_DEFAULT[TOUCH_GESTURES] = { TACT_A, TACT_B, TACT_TIMER_STOP, TACT_HA };
 #else
 #define LIJST_JS ""
 #endif

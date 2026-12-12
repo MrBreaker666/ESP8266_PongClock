@@ -240,13 +240,18 @@ static byte touch_read() {
   return left ? 1 : 2;
 }
 
-// Lang aanraken (TOUCH_LONG_MS, waar dan ook op het scherm) opent het Home Assistant-scherm.
-// Zodat een lange aanraking niet ook als knop A of B telt, meldt touch_side() een korte tik pas bij het
-// loslaten (TOUCH_TAP_MS lang). In het instellingenmenu en het modusmenu (TouchDirect, zie
-// pongclock_esp8266.ino) werkt de touch zoals vroeger: meteen, en vasthouden telt door.
+// Gebaren buiten de menu's (v15.83): tik links, tik rechts, dubbele tik en vasthouden (TOUCH_LONG_MS, waar dan
+// ook op het scherm) krijgen elk een actie uit de instellingen (touch_act(), standaard knop A, knop B, timer
+// stoppen en het Home Assistant-scherm). Zodat een lange aanraking niet ook als tik telt, meldt touch_side()
+// een korte tik pas bij het loslaten (TOUCH_TAP_MS lang), en als de dubbele tik een actie heeft pas als er
+// binnen TOUCH_DOUBLE_MS geen tweede tik komt. In het instellingenmenu en het modusmenu (TouchDirect, zie
+// pongclock_esp8266.ino) werkt de touch zoals vroeger: meteen, links = A, rechts = B, en vasthouden telt door.
+byte touch_act(byte g);                     // extras.ino
 static bool touchLongOk = false;            // na het opstarten aan (hd_ready())
 static byte touchDirect = 0;                // > 0: in een menu, geen lang aanraken
-static bool touchLongReq = false;           // lang aangeraakt: hd_service() opent het Home Assistant-scherm
+static bool touchLongReq = false;           // hd_service() opent het Home Assistant-scherm
+static bool touchStopReq = false;           // hd_service() stopt de timer
+static bool touchStopShow = false;          // timer_run() toont dan even "STOP"
 struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen doorgeven (menu's)
   TouchDirectGuard() { touchDirect++; }
   ~TouchDirectGuard() { touchDirect--; }
@@ -258,10 +263,15 @@ struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen
 // ook als de klok even niet naar de knoppen kijkt (datum, animaties). Hooguit elke 10 ms echt uitlezen.
 // Een korte tik blijft staan tot een knop hem leest (dan nog TOUCH_TAP_MS), maar hooguit TOUCH_TAP_KEEP_MS.
 static byte touch_update(bool reader) {
-  static unsigned long last = 0, t0 = 0, seen = 0, pulseEnd = 0, pulseAt = 0;
-  static byte side = 0, downSide = 0, pulseSide = 0;
+  static unsigned long last = 0, t0 = 0, seen = 0, pulseEnd = 0, pulseAt = 0, tapAt = 0;
+  static byte side = 0, downSide = 0, pulseSide = 0, tapSide = 0;
   static bool longDone = false, wasDirect = true;
   unsigned long now = millis();
+  auto act = [&](byte a) {                                   // een actie uitvoeren (TACT_*)
+    if (a == TACT_A || a == TACT_B) { pulseSide = a == TACT_A ? 1 : 2; pulseEnd = 0; pulseAt = now; }
+    else if (a == TACT_HA) touchLongReq = true;
+    else if (a == TACT_TIMER_STOP) touchStopReq = true;
+  };
   bool direct = !touchLongOk || touchDirect || hdActive;
   if (now - last >= 10) {
     last = now;
@@ -280,16 +290,26 @@ static byte touch_update(bool reader) {
     } else {
       if (wasDirect) {
         wasDirect = false;
+        tapSide = 0;
         if (downSide) longDone = true;                       // wie nog vasthoudt na een menu: niets doen
         touchLongReq = touchLongReq && longDone;
       }
       if (raw) seen = now;
       bool down = raw || (downSide && now - seen < 60);      // de touch valt soms even weg
+      // een eerste tik waar geen tweede op volgde: nu als enkele tik tellen
+      if (tapSide && !downSide && now - tapAt > TOUCH_DOUBLE_MS) { act(touch_act(tapSide - 1)); tapSide = 0; }
       if (downSide) {
         if (down) {
-          if (!longDone && now - t0 >= TOUCH_LONG_MS) { longDone = true; touchLongReq = true; }
+          if (!longDone && now - t0 >= TOUCH_LONG_MS) {      // vasthouden (een tik ervoor vervalt)
+            longDone = true; tapSide = 0;
+            act(touch_act(3));
+          }
         } else {
-          if (!longDone) { pulseSide = downSide; pulseEnd = 0; pulseAt = now; }
+          if (!longDone) {                                   // korte tik, bij het loslaten
+            if (tapSide) { tapSide = 0; act(touch_act(2)); }                  // tweede tik: dubbele tik
+            else if (touch_act(2) == TACT_NONE) act(touch_act(downSide - 1)); // geen dubbele tik: meteen
+            else { tapSide = downSide; tapAt = now; }                         // even wachten op een tweede
+          }
           downSide = 0;
         }
       } else if (raw) {
