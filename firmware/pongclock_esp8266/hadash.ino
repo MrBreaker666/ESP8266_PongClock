@@ -1353,19 +1353,24 @@ static void helder_run() {
   helderActive = false;
 }
 
-// vanuit get_time() en elke delay(): lang aanraken opent het Home Assistant-scherm, de BOOT-knop toont de
+// vanuit get_time() en elke delay(): de gebaren "Home Assistant-scherm" en "Timer stoppen" (zie touch_update()),
+// en de BOOT-knop toont de
 // helderheid (die niet in een menu of tijdens de timer: daar doet de BOOT-knop niets).
 // Niet midden in de webpagina of MQTT (netBusy), en alleen vanuit de hoofdlus (niet uit een andere taak).
 void hd_service() {
   if (!hdReady || hdActive || helderActive || netBusy) return;
   if (xTaskGetCurrentTaskHandle() != hdLoopTask) return;
   touch_poll();                                                // houdt lang aanraken bij, ook als niemand een knop vraagt
+  if (touchStopReq) {                                          // gebaar "Timer stoppen"
+    touchStopReq = false;
+    if (timer_busy()) { touchStopShow = timerOn; request_timer(0); }
+  }
   if (touchLongReq) { touchLongReq = false; hd_run(); return; }
   static bool bootWas = true;                                  // al ingedrukt bij het opstarten: eerst los
   bool boot = boot_button_pressed();
   bool press = boot && !bootWas;
   bootWas = boot;
-  if (press && !touchDirect) helder_run();
+  if (press && !touchDirect && !timer_busy()) helder_run();
 }
 
 #endif

@@ -419,6 +419,20 @@ static void handle_root() {
   select_end();
   out(F("<label class='r'><span>Tekst boven de klok</span><input type='text' name='titel' maxlength='"));
   out((long)TITLE_MAX); out(F("' value='")); out_esc(cy.title); out(F("' placeholder='leeg = geen tekst'></label>"));
+  out(F("<div style='padding:6px 0 2px;color:#aaa;font-size:.9em'>Aanraken (buiten de menu's)</div>"));
+  for (byte g = 0; g < TOUCH_GESTURES; g++) {
+    char nm[6];
+    snprintf(nm, sizeof(nm), "tik%d", g);
+    out(F("<label class='r'><span>")); out(TOUCH_GESTURE_NAMES[g]); out(F("</span><select name='")); out(nm); out(F("'>"));
+    for (byte a = 0; a < TACT_COUNT; a++) {
+      out(F("<option value='")); out((long)a); out(a == touch_act(g) ? F("' selected>") : F("'>"));
+      out(TOUCH_ACT_NAMES[a]); out(F("</option>"));
+    }
+    out(F("</select></label>"));
+  }
+  out(F("<small>Standaard: tik links = knop A, tik rechts = knop B, dubbele tik = timer stoppen, vasthouden (0,8 s) = "
+        "Home Assistant-scherm. Heeft de dubbele tik een actie, dan telt een enkele tik pas na 0,35 s. In een menu "
+        "blijft links knop A en rechts knop B; daar opent links 3 s vasthouden het Home Assistant-scherm.</small>"));
 #endif
   check_field(F("Random (wisselt automatisch van modus)"), F("random"), random_mode);
   {
@@ -793,16 +807,25 @@ static void post_klok() {
 #if BOARD_CYD
   bool hasT = web.hasArg("titel");
   long lc = parse_int(web.arg("ledkleur").c_str(), 0, LED_COLOR_COUNT - 1, -1);
+  long tk[TOUCH_GESTURES];
+  bool anyTk = false;
+  for (byte g = 0; g < TOUCH_GESTURES; g++) {
+    char nm[6];
+    snprintf(nm, sizeof(nm), "tik%d", g);
+    tk[g] = parse_int(web.arg(nm).c_str(), 0, TACT_COUNT - 1, -1);
+    if (tk[g] >= 0) anyTk = true;
+  }
 #else
   bool hasT = false;
   long lc = -1;
+  bool anyTk = false;
 #endif
   bool anyR = false;
   for (int i = 0; i <= NUM_DISPLAY_MODES; i++) {
     char key[4]; snprintf(key, sizeof(key), "r%d", i);
     if (web.hasArg(key)) { anyR = true; break; }
   }
-  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !hasT && lc < 0 && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
+  if (m < 0 && a < 0 && r < 0 && rh < 0 && rmin < 0 && p < 0 && d < 0 && ny < 0 && fr < 0 && !hasT && lc < 0 && !anyTk && !anyR) { web.send_P(400, PSTR("text/plain"), PSTR("ongeldig")); return; }
   int current = pendingMode >= 0 ? pendingMode : clock_mode <= NUM_DISPLAY_MODES ? clock_mode : cfg.mode;
   if (r >= 0) apply_random(r);
   if (rh >= 0 || rmin >= 0) {
@@ -834,6 +857,7 @@ static void post_klok() {
 #if BOARD_CYD
   if (hasT) apply_title(web.arg("titel").c_str());
   if (lc >= 0) apply_led_color(lc);
+  for (byte g = 0; g < TOUCH_GESTURES; g++) if (tk[g] >= 0) apply_touch_act(g, tk[g]);
 #endif
   if (m >= 0 && m != current) request_mode(m);
   if (a >= 0 && a != ampm) apply_ampm(a);

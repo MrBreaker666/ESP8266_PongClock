@@ -1,7 +1,7 @@
 // ---- Instellingen voor de Pong Clock: ESP8266 (Wemos D1 mini) en ESP32 (CYD) ----
 
 // Versie op het opstartscherm en in de Serial-log (max. 11 tekens)
-#define FW_NUMBER     "v15.81"               // staat ook achter de naam op de webpagina
+#define FW_NUMBER     "v15.83"               // staat ook achter de naam op de webpagina
 #if defined(ESP32)
 #define FW_VERSION    "CYD " FW_NUMBER
 #else
@@ -71,7 +71,9 @@
 #define TOUCH_LONG_MS    800     // zo lang aanraken = Home Assistant-scherm openen
 #define TOUCH_TAP_MS     150     // zo lang meldt de klok knop A of B na een korte tik
 #define TOUCH_TAP_KEEP_MS 2000   // een tik die nog niemand las, blijft zo lang bewaard
-#define TOUCH_LONG_DIRECT_MS 3000  // in een menu en tijdens de timer: links zo lang vasthouden = Home Assistant
+#define TOUCH_LONG_DIRECT_MS 3000  // in een menu: links zo lang vasthouden = Home Assistant
+#define TOUCH_DOUBLE_MS  350     // tweede tik binnen zoveel ms na de eerste = dubbele tik (heeft de dubbele tik
+                                 // een actie, dan telt een enkele tik pas na deze tijd)
 // BOOT-knop (na het opstarten): helderheid, met een balk zoals bij "Licht" in het instellingenmenu
 #define HELDER_STEP_MS   250     // vasthouden: elke zoveel ms een stap lichter (0 tot 15 in 4 s)
 #define HELDER_SHOW_MS   1000    // na loslaten blijft de balk nog zo lang staan
@@ -145,7 +147,7 @@
 #define TIMER_MAX_MIN   180    // langste timertijd (minuten)
 #define TIMER_ALARM_MS  60000UL  // zo lang staat "TIJD" op het scherm
 #define TIMER_SYNC_END  5      // externe timer: in de laatste seconden niet meer bijsturen
-#define TIMER_HOLD_MS   1500   // knop zo lang vasthouden = timer stoppen
+#define TIMER_HOLD_MS   1500   // knop zo lang vasthouden = timer stoppen (alleen Wemos)
 #define INVADER_STEP_MS   100UL     // snelheid van het figuurtje in de Invader-modus
 #define NOTIFY_MS         30000UL   // zo lang knippert een melding
 #define NOTIFY_BLINK_MS   500UL     // aan / uit

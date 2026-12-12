@@ -116,9 +116,10 @@ Dezelfde firmware werkt ook op het "Cheap Yellow Display" (2,8 inch TFT met touc
 [webflasher](#1-eerste-keer-webflasher-usb); zelf bouwen staat onder [Zelf bouwen](#3-zelf-bouwen-alleen-als-je-de-code-wilt-aanpassen).
 
 Op de CYD verschilt dit:
-- linkerhelft van het scherm kort aanraken = knop A, rechterhelft = knop B (telt bij het loslaten)
-- het scherm lang aanraken (0,8 s, waar dan ook, in elke modus) = Home Assistant-scherm (zie hieronder); in een menu
-  en tijdens de timer: de linkerhelft 3 seconden vasthouden
+- aanraken, standaard: tik links = knop A, tik rechts = knop B (telt bij het loslaten), dubbele tik = timer stoppen,
+  vasthouden (0,8 s, waar dan ook, ook tijdens de timer) = Home Assistant-scherm (zie hieronder). Per gebaar is de
+  actie in te stellen onder Klok > Weergave > Aanraken en in Home Assistant (`select.<klok>_aanraken_...`). In een
+  menu blijft links A en rechts B, en opent links 3 seconden vasthouden het Home Assistant-scherm.
 - de BOOT-knop = helderheid: vasthouden en er verschijnt "Licht" met een balk, net als in het instellingenmenu. De
   helderheid loopt van laag naar hoog (daarna weer vanaf laag); laat los bij de stand die je wilt.
 - in het startscherm is de BOOT-knop A+B (fabrieksreset)
