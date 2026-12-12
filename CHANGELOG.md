@@ -3,6 +3,14 @@
 Volledige wijzigingsgeschiedenis (Nederlands) van de ESP8266-versie en, vanaf v15.58, ook van de CYD-versie (ESP32-2432S028R). De nieuwste staat bovenaan. Bij elke versie staat voor welk board de wijziging geldt: **beide**, **alleen CYD** of **alleen Wemos**.
 Full change history (in Dutch) of the ESP8266 port and, from v15.58, the CYD (ESP32-2432S028R) version, newest first.
 
+## Nieuw in v15.82 (alleen CYD)
+
+- **Fix: tijdens de timer opende lang aanraken het Home Assistant-scherm niet, maar stopte het de timer.** In de timer telde het scherm 1,5 seconde vasthouden als "stoppen" (dat komt van de knoppen van de Wemos), dus de lange aanraking voor Home Assistant kwam nooit aan. Nu werkt de touch tijdens het aftellen net als in de andere modi: lang aanraken (0,8 s) opent het Home Assistant-scherm en de timer loopt gewoon door. Na het sluiten staat de timer er weer.
+- Vasthouden = stoppen is er op de CYD dus niet meer. Een lopende timer stop je via de webpagina of Home Assistant (MQTT). Op de Wemos blijft vasthouden = stoppen.
+- Een korte tik tijdens het aftellen doet nog steeds niets. Bij "TIJD" (tijd is om) zet elke aanraking het alarm meteen uit, zoals voorheen.
+- De BOOT-knop (helderheid) doet tijdens de timer nog steeds niets.
+- **Niet getest op echte hardware.**
+
 ## Nieuw in v15.81 (beide)
 
 - **Fix: in de lava-modus begon het lava-patroon soms opnieuw.** Elke keer dat de lava-modus opnieuw startte, koos hij een nieuwe willekeurige beginstand en wiste hij eerst het scherm. Dat gebeurde bijvoorbeeld als de random-modus (elke minuut wisselen) weer lava koos, of na de datum, een melding of een wijziging via de webpagina. Nu loopt het patroon altijd door waar het was; alleen de tijd wordt bijgewerkt. Alleen na het aanzetten van de klok is de beginstand willekeurig.

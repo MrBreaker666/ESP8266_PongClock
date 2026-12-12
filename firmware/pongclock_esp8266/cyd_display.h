@@ -247,7 +247,7 @@ static byte touch_read() {
 static bool touchLongOk = false;            // na het opstarten aan (hd_ready())
 static byte touchDirect = 0;                // > 0: in een menu, geen lang aanraken
 static bool touchLongReq = false;           // lang aangeraakt: hd_service() opent het Home Assistant-scherm
-struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen doorgeven (menu's, timer)
+struct TouchDirectGuard {                   // zolang deze bestaat: touch meteen doorgeven (menu's)
   TouchDirectGuard() { touchDirect++; }
   ~TouchDirectGuard() { touchDirect--; }
 };
@@ -270,7 +270,7 @@ static byte touch_update(bool reader) {
       wasDirect = true;
       pulseSide = 0;
       if (raw && raw != downSide) { t0 = now; longDone = false; }
-      // in een menu of de timer: links (knop A) TOUCH_LONG_DIRECT_MS vasthouden = Home Assistant
+      // in een menu: links (knop A) TOUCH_LONG_DIRECT_MS vasthouden = Home Assistant
       if (raw == 1 && touchLongOk && !hdActive && !longDone && now - t0 >= TOUCH_LONG_DIRECT_MS) {
         longDone = true; touchLongReq = true;
       }

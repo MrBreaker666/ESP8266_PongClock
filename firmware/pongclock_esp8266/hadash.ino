@@ -1365,7 +1365,7 @@ void hd_service() {
   bool boot = boot_button_pressed();
   bool press = boot && !bootWas;
   bootWas = boot;
-  if (press && !touchDirect) helder_run();
+  if (press && !touchDirect && !timer_busy()) helder_run();
 }
 
 #endif
